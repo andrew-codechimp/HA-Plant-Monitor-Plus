@@ -4,7 +4,7 @@ import pytest
 from custom_components.plant_monitor_plus import DATA_KEY
 from custom_components.plant_monitor_plus.const import ATTR_LAST_WATERED, LAST_WATERED
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
 from homeassistant.const import ATTR_ENTITY_ID

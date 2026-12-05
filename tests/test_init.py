@@ -1,5 +1,7 @@
 """Tests for setup, reload, and cleanup of Plant Monitor Plus."""
 
+from unittest.mock import patch
+
 import pytest
 from custom_components.plant_monitor_plus import DATA_KEY
 from custom_components.plant_monitor_plus.const import (
@@ -16,9 +18,10 @@ from custom_components.plant_monitor_plus.store import (
     DATA_REGISTRY,
     async_get_registry,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     device_registry as dr,
@@ -76,6 +79,64 @@ async def test_unload_entry(
     hass.states.async_set(SOURCE_ENTITY_ID, "90")
     await hass.async_block_till_done()
     assert runtime.last_watered is None
+
+
+@pytest.mark.usefixtures("moisture_sensor")
+async def test_unload_entry_platform_failure(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test a platform unload failure leaves the entry runtime available."""
+    await setup_integration(hass, mock_config_entry)
+    runtime = mock_config_entry.runtime_data
+
+    with patch.object(
+        hass.config_entries, "async_unload_platforms", return_value=False
+    ):
+        assert not await hass.config_entries.async_unload(mock_config_entry.entry_id)
+
+    assert mock_config_entry.state is ConfigEntryState.FAILED_UNLOAD
+    assert mock_config_entry.runtime_data is runtime
+
+
+@pytest.mark.usefixtures("moisture_sensor")
+async def test_remove_last_entry_cleans_up_shared_resources(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test shared resources are released when the last plant is deleted."""
+    await setup_integration(hass, mock_config_entry)
+    fern_source = entity_registry.async_get_or_create("sensor", "test", "fern")
+    fern = MockConfigEntry(
+        domain=DOMAIN,
+        title="Fern",
+        data={CONF_NAME: "Fern", CONF_MOISTURE_ENTITY_ID: fern_source.entity_id},
+        options=mock_config_entry.options,
+    )
+    await setup_integration(hass, fern)
+    shared_data = hass.data[DATA_KEY]
+    actions = set(hass.services.async_services()[DOMAIN])
+
+    assert await hass.config_entries.async_remove(mock_config_entry.entry_id) == {
+        "require_restart": False
+    }
+    assert hass.data[DATA_KEY] is shared_data
+    assert set(hass.services.async_services()[DOMAIN]) == actions
+
+    assert await hass.config_entries.async_remove(fern.entry_id) == {
+        "require_restart": False
+    }
+    assert DATA_KEY not in hass.data
+    assert DOMAIN not in hass.services.async_services()
+
+    await setup_integration(
+        hass,
+        MockConfigEntry(
+            domain=DOMAIN, title=fern.title, data=fern.data, options=fern.options
+        ),
+    )
+    assert hass.data[DATA_KEY].store is shared_data.store
+    assert set(hass.services.async_services()[DOMAIN]) == actions
 
 
 @pytest.mark.usefixtures("moisture_sensor")

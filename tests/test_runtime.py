@@ -12,7 +12,7 @@ from custom_components.plant_monitor_plus.const import (
 )
 from custom_components.plant_monitor_plus.runtime import MoistureEvaluation
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util

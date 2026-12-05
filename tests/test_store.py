@@ -21,7 +21,7 @@ from custom_components.plant_monitor_plus.store import (
     async_get_registry,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )

@@ -10,7 +10,7 @@ from custom_components.plant_monitor_plus.const import (
     CONF_MOISTURE_MINIMUM,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util

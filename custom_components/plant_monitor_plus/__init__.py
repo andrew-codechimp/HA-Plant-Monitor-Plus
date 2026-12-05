@@ -8,7 +8,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
+import probatio
 from awesomeversion import AwesomeVersion
 
 from homeassistant.const import Platform, __version__ as HA_VERSION  # noqa: N812
@@ -72,12 +72,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: PlantMonitorPlusConfigEntry,
-) -> bool:
+) -> None:
     """Set up this integration using UI."""
     if DATA_KEY not in hass.data:
-        shared_store = await async_get_registry(hass)
-        await shared_store.async_load()
-        hass.data[DATA_KEY] = PlantMonitorData(store=shared_store)
+        hass.data[DATA_KEY] = PlantMonitorData(store=await async_get_registry(hass))
 
     await async_setup_services(hass)
 
@@ -88,7 +86,7 @@ async def async_setup_entry(
             entity_registry,
             configured_entity_id,
         )
-    except vol.Invalid:
+    except probatio.Invalid:
         _LOGGER.warning(
             "Configured moisture source entity %s is not in the registry; "
             "plant monitor entities will be unavailable until it appears",
@@ -119,8 +117,6 @@ async def async_setup_entry(
     entry.runtime_data = runtime
     entry.async_on_unload(runtime.async_setup_moisture_entity_watcher(hass))
 
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     entity = entity_registry.async_get(runtime.moisture_entity_id)
@@ -144,8 +140,6 @@ async def async_setup_entry(
             hidden_by=er.RegistryEntryHider.INTEGRATION,
         )
 
-    return True
-
 
 @callback
 def _async_restore_source_visibility(
@@ -167,21 +161,9 @@ def _async_restore_source_visibility(
 async def async_unload_entry(
     hass: HomeAssistant,
     entry: PlantMonitorPlusConfigEntry,
-) -> bool:
-    """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok and not hass.config_entries.async_entries(DOMAIN):
-        await async_unload_services(hass)
-        hass.data.pop(DATA_KEY, None)
-    return unload_ok
-
-
-async def async_reload_entry(
-    hass: HomeAssistant,
-    entry: PlantMonitorPlusConfigEntry,
 ) -> None:
-    """Reload config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    """Unload a config entry."""
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def async_remove_entry(
@@ -202,3 +184,7 @@ async def async_remove_entry(
         DOMAIN,
         f"{ISSUE_MOISTURE_ENTITY_INVALID}_{entry.entry_id}",
     )
+
+    if not hass.config_entries.async_entries(DOMAIN):
+        await async_unload_services(hass)
+        hass.data.pop(DATA_KEY, None)

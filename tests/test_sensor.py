@@ -3,19 +3,20 @@
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     snapshot_platform,
 )
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.const import Platform
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from . import (
     LAST_WATERED_ENTITY_ID,
     MOISTURE_ENTITY_ID,
+    PROBLEM_ENTITY_ID,
     SOURCE_ENTITY_ID,
     setup_integration,
 )
@@ -42,6 +43,48 @@ async def test_entities(
     with patch("custom_components.plant_monitor_plus.PLATFORMS", [platform]):
         await setup_integration(hass, mock_config_entry)
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "expected_state"),
+    [
+        pytest.param(MOISTURE_ENTITY_ID, "20.0", id="moisture"),
+        pytest.param(PROBLEM_ENTITY_ID, STATE_ON, id="problem"),
+        pytest.param(LAST_WATERED_ENTITY_ID, STATE_UNKNOWN, id="last-watered"),
+    ],
+)
+async def test_entity_id_changes(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    entity_id: str,
+    expected_state: str,
+) -> None:
+    """Test repeated renames preserve subscriptions and support unloading."""
+    await setup_integration(hass, mock_config_entry)
+    runtime = mock_config_entry.runtime_data
+    with patch.object(
+        runtime, "register_moisture_callback", wraps=runtime.register_moisture_callback
+    ) as register:
+        for new_entity_id in (f"{entity_id}_first", f"{entity_id}_second"):
+            entity_registry.async_update_entity(entity_id, new_entity_id=new_entity_id)
+            await hass.async_block_till_done()
+            assert hass.states.get(entity_id) is None
+            entity_id = new_entity_id
+    register.assert_not_called()
+
+    hass.states.async_set(SOURCE_ENTITY_ID, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+
+    hass.states.async_set(SOURCE_ENTITY_ID, "20")
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == expected_state
+
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    hass.states.async_set(SOURCE_ENTITY_ID, "50")
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(
