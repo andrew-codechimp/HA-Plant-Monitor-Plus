@@ -11,7 +11,7 @@ from custom_components.plant_monitor_plus.const import (
     CONF_WATERING_DETECTION_THRESHOLD,
     DOMAIN,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_NAME

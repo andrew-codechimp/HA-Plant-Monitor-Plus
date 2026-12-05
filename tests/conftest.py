@@ -16,8 +16,8 @@ from custom_components.plant_monitor_plus.const import (
     DOMAIN,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.sensor import SensorDeviceClass
@@ -37,11 +37,6 @@ from . import SOURCE_ENTITY_ID
 def snapshot(snapshot: SnapshotAssertion) -> SnapshotAssertion:
     """Select the Home Assistant serializer regardless of plugin load order."""
     return snapshot.use_extension(HomeAssistantSnapshotExtension)
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Enable custom integrations in Home Assistant."""
 
 
 @pytest.fixture(autouse=True)

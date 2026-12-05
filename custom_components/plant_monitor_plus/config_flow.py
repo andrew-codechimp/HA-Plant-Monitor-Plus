@@ -2,14 +2,14 @@
 
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
@@ -37,7 +37,7 @@ THRESHOLD_KEYS = (
 )
 
 THRESHOLD_SCHEMA = {
-    vol.Required(
+    probatio.Required(
         CONF_MOISTURE_MINIMUM, default=DEFAULT_MOISTURE_MIN
     ): selector.NumberSelector(
         selector.NumberSelectorConfig(
@@ -47,7 +47,7 @@ THRESHOLD_SCHEMA = {
             unit_of_measurement="%",
         )
     ),
-    vol.Required(
+    probatio.Required(
         CONF_MOISTURE_MAXIMUM, default=DEFAULT_MOISTURE_MAX
     ): selector.NumberSelector(
         selector.NumberSelectorConfig(
@@ -57,7 +57,7 @@ THRESHOLD_SCHEMA = {
             unit_of_measurement="%",
         )
     ),
-    vol.Required(
+    probatio.Required(
         CONF_WATERING_DETECTION_THRESHOLD,
         default=DEFAULT_WATERING_DETECTION_THRESHOLD,
     ): selector.NumberSelector(
@@ -68,13 +68,13 @@ THRESHOLD_SCHEMA = {
             unit_of_measurement="%",
         )
     ),
-    vol.Optional(
+    probatio.Optional(
         CONF_MOISTURE_HIDE,
         default=False,
     ): selector.BooleanSelector(),
 }
 
-OPTIONS_SCHEMA = vol.Schema(THRESHOLD_SCHEMA)
+OPTIONS_SCHEMA = probatio.Schema(THRESHOLD_SCHEMA)
 
 
 class PlantMonitorPlusFlowHandler(ConfigFlow, domain=DOMAIN):
@@ -97,7 +97,7 @@ class PlantMonitorPlusFlowHandler(ConfigFlow, domain=DOMAIN):
     def _entity_selector(self, current_entry_id: str | None = None) -> dict:
         """Build an entity selector excluding moisture entities in use."""
         return {
-            vol.Required(CONF_MOISTURE_ENTITY_ID): selector.EntitySelector(
+            probatio.Required(CONF_MOISTURE_ENTITY_ID): selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="sensor",
                     device_class=SensorDeviceClass.MOISTURE,
@@ -106,21 +106,21 @@ class PlantMonitorPlusFlowHandler(ConfigFlow, domain=DOMAIN):
             )
         }
 
-    def _user_schema(self) -> vol.Schema:
+    def _user_schema(self) -> probatio.Schema:
         """Build user step schema."""
-        return vol.Schema(
+        return probatio.Schema(
             {
-                vol.Required(CONF_NAME): str,
+                probatio.Required(CONF_NAME): str,
                 **self._entity_selector(),
                 **THRESHOLD_SCHEMA,
             }
         )
 
-    def _reconfigure_schema(self, current_entry_id: str) -> vol.Schema:
+    def _reconfigure_schema(self, current_entry_id: str) -> probatio.Schema:
         """Build reconfigure step schema."""
-        return vol.Schema(
+        return probatio.Schema(
             {
-                vol.Required(CONF_NAME): str,
+                probatio.Required(CONF_NAME): str,
                 **self._entity_selector(current_entry_id),
             }
         )
@@ -128,10 +128,10 @@ class PlantMonitorPlusFlowHandler(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(
-        config_entry: ConfigEntry,
+        _config_entry: ConfigEntry,
     ) -> PlantMonitorPlusOptionsFlowHandler:
         """Return the options flow handler."""
-        return PlantMonitorPlusOptionsFlowHandler(config_entry)
+        return PlantMonitorPlusOptionsFlowHandler()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -194,11 +194,8 @@ class PlantMonitorPlusFlowHandler(ConfigFlow, domain=DOMAIN):
         )
 
 
-class PlantMonitorPlusOptionsFlowHandler(OptionsFlow):
+class PlantMonitorPlusOptionsFlowHandler(OptionsFlowWithReload):
     """Options flow for Plant Monitor Plus."""
-
-    def __init__(self, _config_entry: ConfigEntry) -> None:
-        """Initialize options flow."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

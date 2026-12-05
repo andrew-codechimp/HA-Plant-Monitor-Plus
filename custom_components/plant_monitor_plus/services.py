@@ -3,7 +3,7 @@
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.const import ATTR_CONFIG_ENTRY_ID, ATTR_NAME
 from homeassistant.core import (
@@ -52,15 +52,15 @@ if TYPE_CHECKING:
 
     from .runtime import PlantMonitorPlusConfigEntry
 
-SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = vol.Schema(
+SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = probatio.Schema(
     {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Optional(SERVICE_PARAM_MOISTURE_MINIMUM): selector.NumberSelector(
+        probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        probatio.Optional(SERVICE_PARAM_MOISTURE_MINIMUM): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=100, mode=selector.NumberSelectorMode.SLIDER
             )
         ),
-        vol.Optional(SERVICE_PARAM_MOISTURE_MAXIMUM): selector.NumberSelector(
+        probatio.Optional(SERVICE_PARAM_MOISTURE_MAXIMUM): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=100, mode=selector.NumberSelectorMode.SLIDER
             )
@@ -68,10 +68,10 @@ SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = vol.Schema(
     },
 )
 
-SERVICE_SET_PLANT_WATERED_SCHEMA = vol.Schema(
+SERVICE_SET_PLANT_WATERED_SCHEMA = probatio.Schema(
     {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        vol.Optional(SERVICE_PARAM_DATETIME): cv.string,
+        probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        probatio.Optional(SERVICE_PARAM_DATETIME): cv.string,
     },
 )
 
@@ -176,8 +176,8 @@ async def async_set_plant_thresholds(
     ) is not None:
         new_options[CONF_MOISTURE_MAXIMUM] = moisture_max
 
-    if new_options != entry.options:
-        hass.config_entries.async_update_entry(entry, options=new_options)
+    if hass.config_entries.async_update_entry(entry, options=new_options):
+        hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_set_plant_watered(

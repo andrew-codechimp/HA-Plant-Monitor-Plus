@@ -7,14 +7,14 @@ from custom_components.plant_monitor_plus.const import (
     ISSUE_MOISTURE_ENTITY_INVALID,
 )
 from custom_components.plant_monitor_plus.repairs import async_create_fix_flow
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.repairs import ConfirmRepairFlow
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
-from . import SOURCE_ENTITY_ID, setup_integration
+from . import MOISTURE_ENTITY_ID, SOURCE_ENTITY_ID, setup_integration
 
 
 @pytest.mark.usefixtures("moisture_sensor")
@@ -27,16 +27,19 @@ async def test_source_renamed(
     """Test source renaming updates the saved entity ID and reloads the plant."""
     await setup_integration(hass, mock_config_entry)
     original_runtime = mock_config_entry.runtime_data
+    renamed_entity_id = "sensor.renamed_moisture"
     entity_registry.async_update_entity(
-        SOURCE_ENTITY_ID, new_entity_id="sensor.renamed_moisture"
+        SOURCE_ENTITY_ID, new_entity_id=renamed_entity_id
     )
     await hass.async_block_till_done()
-    assert mock_config_entry.data[CONF_MOISTURE_ENTITY_ID] == "sensor.renamed_moisture"
+    assert mock_config_entry.data[CONF_MOISTURE_ENTITY_ID] == renamed_entity_id
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert mock_config_entry.runtime_data is not original_runtime
-    assert (
-        mock_config_entry.runtime_data.moisture_entity_id == "sensor.renamed_moisture"
-    )
+    assert mock_config_entry.runtime_data.moisture_entity_id == renamed_entity_id
+
+    hass.states.async_set(renamed_entity_id, "45")
+    await hass.async_block_till_done()
+    assert hass.states.get(MOISTURE_ENTITY_ID).state == "45.0"
     assert (
         issue_registry.async_get_issue(
             DOMAIN, f"{ISSUE_MOISTURE_ENTITY_INVALID}_{mock_config_entry.entry_id}"

@@ -91,6 +91,11 @@ class PlantMoisturePlusSensor(PlantMonitorPlusEntity, SensorEntity):
             return slugify(self.name.replace("+", "_plus"))
         return self.entity_description.key
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity ID changes."""
+        super().async_entity_id_changed(old_entity_id)
+
     async def async_added_to_hass(self) -> None:
         """Register listeners and evaluate initial state."""
         await super().async_added_to_hass()
@@ -152,6 +157,11 @@ class PlantLastWateredSensor(PlantMonitorPlusEntity, SensorEntity):
         super().__init__(runtime, entity_description.key)
         self.entity_description = entity_description
         self._attr_available = True
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity ID changes."""
+        super().async_entity_id_changed(old_entity_id)
 
     async def async_added_to_hass(self) -> None:
         """Register listeners and evaluate initial state."""

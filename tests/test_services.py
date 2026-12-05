@@ -2,8 +2,8 @@
 
 from datetime import timedelta
 
+import probatio
 import pytest
-import voluptuous as vol
 from custom_components.plant_monitor_plus.const import (
     CONF_MOISTURE_ENTITY_ID,
     CONF_MOISTURE_MAXIMUM,
@@ -14,7 +14,7 @@ from custom_components.plant_monitor_plus.const import (
     SERVICE_SET_PLANT_THRESHOLDS,
     SERVICE_SET_PLANT_WATERED,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
@@ -112,8 +112,9 @@ async def test_set_thresholds(
     """Test threshold actions preserve other options and watering history on reload."""
     await setup_integration(hass, mock_config_entry)
     options = dict(mock_config_entry.options)
+    runtime = mock_config_entry.runtime_data
     watered_at = dt_util.utcnow() - timedelta(days=2)
-    await mock_config_entry.runtime_data.async_set_last_watered(watered_at)
+    await runtime.async_set_last_watered(watered_at)
     await hass.services.async_call(
         DOMAIN,
         SERVICE_SET_PLANT_THRESHOLDS,
@@ -123,6 +124,7 @@ async def test_set_thresholds(
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert mock_config_entry.options == {**options, **thresholds}
+    assert mock_config_entry.runtime_data is not runtime
     assert mock_config_entry.runtime_data.last_watered == watered_at
 
 
@@ -166,7 +168,7 @@ async def test_invalid_thresholds(
     """Test action schemas reject thresholds outside the percentage range."""
     await setup_integration(hass, mock_config_entry)
     options = dict(mock_config_entry.options)
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(probatio.Invalid):
         await hass.services.async_call(
             DOMAIN,
             SERVICE_SET_PLANT_THRESHOLDS,
@@ -219,8 +221,9 @@ async def test_get_plant_summary(
     )
     assert result is not None
     for plant in result["plants"]:
-        device = device_registry.async_get_device(
-            identifiers={(DOMAIN, plant[ATTR_CONFIG_ENTRY_ID])}
+        entry_id = plant[ATTR_CONFIG_ENTRY_ID]
+        device = device_registry.async_get_device_by_identifier(
+            (DOMAIN, entry_id), entry_id
         )
         assert plant["device_id"] == device.id
         plant["device_id"] = "device-id"
@@ -234,8 +237,9 @@ async def test_summary_skips_inactive_plants(
 ) -> None:
     """Test disabled plants, disabled devices, and entries without runtimes are skipped."""
     await setup_integration(hass, mock_config_entry)
-    device = device_registry.async_get_device(
-        identifiers={(DOMAIN, mock_config_entry.entry_id)}
+    entry_id = mock_config_entry.entry_id
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, entry_id), entry_id
     )
     device_registry.async_update_device(
         device.id, disabled_by=dr.DeviceEntryDisabler.USER

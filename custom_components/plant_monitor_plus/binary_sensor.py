@@ -60,6 +60,11 @@ class PlantMoistureProblemBinarySensor(PlantMonitorPlusEntity, BinarySensorEntit
         self._attr_available = True
         self._attr_extra_state_attributes: dict[str, Any] = {}
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity ID changes."""
+        super().async_entity_id_changed(old_entity_id)
+
     async def async_added_to_hass(self) -> None:
         """Register state listener and evaluate the initial state."""
         await super().async_added_to_hass()
