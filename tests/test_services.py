@@ -9,10 +9,6 @@ from custom_components.plant_monitor_plus.const import (
     CONF_MOISTURE_MAXIMUM,
     CONF_MOISTURE_MINIMUM,
     DOMAIN,
-    SERVICE_GET_PLANT_SUMMARY,
-    SERVICE_PARAM_DATETIME,
-    SERVICE_SET_PLANT_THRESHOLDS,
-    SERVICE_SET_PLANT_WATERED,
 )
 from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
@@ -34,12 +30,12 @@ pytestmark = pytest.mark.usefixtures("moisture_sensor")
     [
         pytest.param({}, "2026-07-01T12:00:00+00:00", id="now"),
         pytest.param(
-            {SERVICE_PARAM_DATETIME: "2026-06-28T14:00:00+02:00"},
+            {"datetime": "2026-06-28T14:00:00+02:00"},
             "2026-06-28T12:00:00+00:00",
             id="offset-to-utc",
         ),
         pytest.param(
-            {SERVICE_PARAM_DATETIME: "2026-06-28T12:00:00"},
+            {"datetime": "2026-06-28T12:00:00"},
             "2026-06-28T11:00:00+00:00",
             id="naive-local-to-utc",
         ),
@@ -56,7 +52,7 @@ async def test_set_plant_watered(
     await setup_integration(hass, mock_config_entry)
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_SET_PLANT_WATERED,
+        "set_plant_watered",
         {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **data},
         blocking=True,
     )
@@ -82,10 +78,10 @@ async def test_invalid_watered_datetime(
     with pytest.raises(ServiceValidationError) as error:
         await hass.services.async_call(
             DOMAIN,
-            SERVICE_SET_PLANT_WATERED,
+            "set_plant_watered",
             {
                 ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id,
-                SERVICE_PARAM_DATETIME: timestamp,
+                "datetime": timestamp,
             },
             blocking=True,
         )
@@ -117,7 +113,7 @@ async def test_set_thresholds(
     await runtime.async_set_last_watered(watered_at)
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_SET_PLANT_THRESHOLDS,
+        "set_plant_thresholds",
         {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
         blocking=True,
     )
@@ -145,7 +141,7 @@ async def test_unchanged_thresholds(
     runtime = mock_config_entry.runtime_data
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_SET_PLANT_THRESHOLDS,
+        "set_plant_thresholds",
         {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
         blocking=True,
     )
@@ -171,16 +167,14 @@ async def test_invalid_thresholds(
     with pytest.raises(probatio.Invalid):
         await hass.services.async_call(
             DOMAIN,
-            SERVICE_SET_PLANT_THRESHOLDS,
+            "set_plant_thresholds",
             {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
             blocking=True,
         )
     assert mock_config_entry.options == options
 
 
-@pytest.mark.parametrize(
-    "action", [SERVICE_SET_PLANT_THRESHOLDS, SERVICE_SET_PLANT_WATERED]
-)
+@pytest.mark.parametrize("action", ["set_plant_thresholds", "set_plant_watered"])
 async def test_unknown_entry(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, action: str
 ) -> None:
@@ -217,7 +211,7 @@ async def test_get_plant_summary(
         )
         await setup_integration(hass, entry)
     result = await hass.services.async_call(
-        DOMAIN, SERVICE_GET_PLANT_SUMMARY, blocking=True, return_response=True
+        DOMAIN, "get_plant_summary", blocking=True, return_response=True
     )
     assert result is not None
     for plant in result["plants"]:
@@ -249,6 +243,6 @@ async def test_summary_skips_inactive_plants(
         domain=DOMAIN, title="Disabled", data={}, disabled_by=ConfigEntryDisabler.USER
     ).add_to_hass(hass)
     result = await hass.services.async_call(
-        DOMAIN, SERVICE_GET_PLANT_SUMMARY, blocking=True, return_response=True
+        DOMAIN, "get_plant_summary", blocking=True, return_response=True
     )
     assert result == {"plants": [], "too_dry": [], "too_wet": [], "unavailable": []}

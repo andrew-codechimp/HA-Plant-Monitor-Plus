@@ -10,9 +10,6 @@ from custom_components.plant_monitor_plus.const import (
     DOMAIN,
     HIDDEN_MOISTURE_ENTITY_ID,
     ISSUE_MOISTURE_ENTITY_INVALID,
-    SERVICE_GET_PLANT_SUMMARY,
-    SERVICE_SET_PLANT_THRESHOLDS,
-    SERVICE_SET_PLANT_WATERED,
 )
 from custom_components.plant_monitor_plus.store import (
     DATA_REGISTRY,
@@ -59,9 +56,9 @@ async def test_setup_entry(
     assert devices[0].identifiers == {(DOMAIN, mock_config_entry.entry_id)}
     assert devices[0].name == "Monstera"
     assert set(hass.services.async_services()[DOMAIN]) == {
-        SERVICE_GET_PLANT_SUMMARY,
-        SERVICE_SET_PLANT_THRESHOLDS,
-        SERVICE_SET_PLANT_WATERED,
+        "get_plant_summary",
+        "set_plant_thresholds",
+        "set_plant_watered",
     }
 
 
