@@ -244,11 +244,8 @@ async def async_set_plant_watered(
 
 
 @callback
-async def async_setup_services(hass: HomeAssistant) -> None:
+def async_setup_services(hass: HomeAssistant) -> None:
     """Register integration services."""
-    if hass.services.has_service(DOMAIN, PlantMonitorPlusService.GET_PLANT_SUMMARY):
-        return
-
     hass.services.async_register(
         DOMAIN,
         PlantMonitorPlusService.GET_PLANT_SUMMARY,
@@ -269,10 +266,3 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         partial(async_set_plant_watered, hass),
         schema=SERVICE_SET_PLANT_WATERED_SCHEMA,
     )
-
-
-async def async_unload_services(hass: HomeAssistant) -> None:
-    """Unregister integration services."""
-    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.GET_PLANT_SUMMARY)
-    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.SET_PLANT_THRESHOLDS)
-    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.SET_PLANT_WATERED)

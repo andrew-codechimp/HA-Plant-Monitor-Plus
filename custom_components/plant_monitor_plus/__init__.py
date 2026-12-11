@@ -42,7 +42,7 @@ _LOGGER = logging.getLogger(__name__)
 _HA_VERSION_SUPPORTED = AwesomeVersion(HA_VERSION) >= AwesomeVersion(MIN_HA_VERSION)
 if _HA_VERSION_SUPPORTED:
     # Services use action argument enums introduced in Home Assistant 2026.12.
-    from .services import async_setup_services, async_unload_services
+    from .services import async_setup_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -70,6 +70,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
         _LOGGER.critical(msg)
         return False
 
+    async_setup_services(hass)
+
     return True
 
 
@@ -80,8 +82,6 @@ async def async_setup_entry(
     """Set up this integration using UI."""
     if DATA_KEY not in hass.data:
         hass.data[DATA_KEY] = PlantMonitorData(store=await async_get_registry(hass))
-
-    await async_setup_services(hass)
 
     entity_registry = er.async_get(hass)
     configured_entity_id = str(entry.data[CONF_MOISTURE_ENTITY_ID])
@@ -190,6 +190,4 @@ async def async_remove_entry(
     )
 
     if not hass.config_entries.async_entries(DOMAIN):
-        if _HA_VERSION_SUPPORTED:
-            await async_unload_services(hass)
         hass.data.pop(DATA_KEY, None)

@@ -25,6 +25,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.setup import async_setup_component
 
 from . import MOISTURE_ENTITY_ID, SOURCE_ENTITY_ID, setup_integration
 
@@ -101,7 +102,11 @@ async def test_remove_last_entry_cleans_up_shared_resources(
     mock_config_entry: MockConfigEntry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test shared resources are released when the last plant is deleted."""
+    """Test actions stay registered before setup and after the last plant is deleted."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    assert hass.services.has_service(DOMAIN, "get_plant_summary")
+    actions = set(hass.services.async_services()[DOMAIN])
+
     await setup_integration(hass, mock_config_entry)
     fern_source = entity_registry.async_get_or_create("sensor", "test", "fern")
     fern = MockConfigEntry(
@@ -112,7 +117,6 @@ async def test_remove_last_entry_cleans_up_shared_resources(
     )
     await setup_integration(hass, fern)
     shared_data = hass.data[DATA_KEY]
-    actions = set(hass.services.async_services()[DOMAIN])
 
     assert await hass.config_entries.async_remove(mock_config_entry.entry_id) == {
         "require_restart": False
@@ -124,7 +128,7 @@ async def test_remove_last_entry_cleans_up_shared_resources(
         "require_restart": False
     }
     assert DATA_KEY not in hass.data
-    assert DOMAIN not in hass.services.async_services()
+    assert set(hass.services.async_services()[DOMAIN]) == actions
 
     await setup_integration(
         hass,
