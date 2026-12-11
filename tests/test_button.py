@@ -6,8 +6,8 @@ from custom_components.plant_monitor_plus.const import ATTR_LAST_WATERED, LAST_W
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, ButtonService
+from homeassistant.const import TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -31,7 +31,10 @@ async def test_press_watered(
     freezer.move_to("2026-07-02T14:30:00+00:00")
     watered_at = dt_util.utcnow()
     await hass.services.async_call(
-        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: BUTTON_ENTITY_ID}, blocking=True
+        BUTTON_DOMAIN,
+        ButtonService.PRESS,
+        {TargetKey.ENTITY_ID: BUTTON_ENTITY_ID},
+        blocking=True,
     )
     await hass.async_block_till_done()
     assert hass.states.get(BUTTON_ENTITY_ID).state == watered_at.isoformat()
