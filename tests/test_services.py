@@ -14,7 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.const import ATTR_CONFIG_ENTRY_ID, CONF_NAME
+from homeassistant.const import CONF_NAME, CommonServiceArgument
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
@@ -53,7 +53,7 @@ async def test_set_plant_watered(
     await hass.services.async_call(
         DOMAIN,
         "set_plant_watered",
-        {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **data},
+        {CommonServiceArgument.CONFIG_ENTRY_ID: mock_config_entry.entry_id, **data},
         blocking=True,
     )
     await hass.async_block_till_done()
@@ -80,7 +80,7 @@ async def test_invalid_watered_datetime(
             DOMAIN,
             "set_plant_watered",
             {
-                ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id,
+                CommonServiceArgument.CONFIG_ENTRY_ID: mock_config_entry.entry_id,
                 "datetime": timestamp,
             },
             blocking=True,
@@ -114,7 +114,10 @@ async def test_set_thresholds(
     await hass.services.async_call(
         DOMAIN,
         "set_plant_thresholds",
-        {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
+        {
+            CommonServiceArgument.CONFIG_ENTRY_ID: mock_config_entry.entry_id,
+            **thresholds,
+        },
         blocking=True,
     )
     await hass.async_block_till_done()
@@ -142,7 +145,10 @@ async def test_unchanged_thresholds(
     await hass.services.async_call(
         DOMAIN,
         "set_plant_thresholds",
-        {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
+        {
+            CommonServiceArgument.CONFIG_ENTRY_ID: mock_config_entry.entry_id,
+            **thresholds,
+        },
         blocking=True,
     )
     await hass.async_block_till_done()
@@ -168,7 +174,10 @@ async def test_invalid_thresholds(
         await hass.services.async_call(
             DOMAIN,
             "set_plant_thresholds",
-            {ATTR_CONFIG_ENTRY_ID: mock_config_entry.entry_id, **thresholds},
+            {
+                CommonServiceArgument.CONFIG_ENTRY_ID: mock_config_entry.entry_id,
+                **thresholds,
+            },
             blocking=True,
         )
     assert mock_config_entry.options == options
@@ -182,7 +191,10 @@ async def test_unknown_entry(
     await setup_integration(hass, mock_config_entry)
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
-            DOMAIN, action, {ATTR_CONFIG_ENTRY_ID: "missing-entry"}, blocking=True
+            DOMAIN,
+            action,
+            {CommonServiceArgument.CONFIG_ENTRY_ID: "missing-entry"},
+            blocking=True,
         )
 
 
@@ -215,7 +227,7 @@ async def test_get_plant_summary(
     )
     assert result is not None
     for plant in result["plants"]:
-        entry_id = plant[ATTR_CONFIG_ENTRY_ID]
+        entry_id = plant["config_entry_id"]
         device = device_registry.async_get_device_by_identifier(
             (DOMAIN, entry_id), entry_id
         )

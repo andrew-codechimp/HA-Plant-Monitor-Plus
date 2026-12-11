@@ -29,7 +29,6 @@ from .const import (
     MIN_HA_VERSION,
 )
 from .runtime import PlantMonitorPlusRuntime
-from .services import async_setup_services, async_unload_services
 from .store import PlantMonitorStorage, async_get_registry
 
 if TYPE_CHECKING:
@@ -39,6 +38,11 @@ if TYPE_CHECKING:
     from .runtime import PlantMonitorPlusConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+
+_HA_VERSION_SUPPORTED = AwesomeVersion(HA_VERSION) >= AwesomeVersion(MIN_HA_VERSION)
+if _HA_VERSION_SUPPORTED:
+    # Services use action argument enums introduced in Home Assistant 2026.12.
+    from .services import async_setup_services, async_unload_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -57,7 +61,7 @@ DATA_KEY: HassKey[PlantMonitorData] = HassKey(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa: ARG001
     """Integration setup."""
-    if AwesomeVersion(HA_VERSION) < AwesomeVersion(MIN_HA_VERSION):  # pragma: no cover
+    if not _HA_VERSION_SUPPORTED:  # pragma: no cover
         msg = (
             "This integration requires at least Home Assistant version "
             f"{MIN_HA_VERSION}, you are running version {HA_VERSION}. "
@@ -186,5 +190,6 @@ async def async_remove_entry(
     )
 
     if not hass.config_entries.async_entries(DOMAIN):
-        await async_unload_services(hass)
+        if _HA_VERSION_SUPPORTED:
+            await async_unload_services(hass)
         hass.data.pop(DATA_KEY, None)

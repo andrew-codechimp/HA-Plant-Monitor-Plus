@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 import probatio
 
-from homeassistant.const import ATTR_CONFIG_ENTRY_ID, ATTR_NAME
+from homeassistant.const import ATTR_NAME, CommonServiceArgument
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -64,9 +64,11 @@ class PlantMonitorPlusServiceArgument(StrEnum):
     MOISTURE_MINIMUM = "moisture_minimum"
 
 
+SERVICE_ATTR_CONFIG_ENTRY_ID = "config_entry_id"
+
 SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = probatio.Schema(
     {
-        probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        probatio.Required(CommonServiceArgument.CONFIG_ENTRY_ID): cv.string,
         probatio.Optional(
             PlantMonitorPlusServiceArgument.MOISTURE_MINIMUM
         ): selector.NumberSelector(
@@ -86,7 +88,7 @@ SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = probatio.Schema(
 
 SERVICE_SET_PLANT_WATERED_SCHEMA = probatio.Schema(
     {
-        probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        probatio.Required(CommonServiceArgument.CONFIG_ENTRY_ID): cv.string,
         probatio.Optional(PlantMonitorPlusServiceArgument.DATETIME): cv.string,
     },
 )
@@ -141,7 +143,7 @@ def get_plant_summary(
         plants.append(
             {
                 ATTR_NAME: runtime.name,
-                ATTR_CONFIG_ENTRY_ID: config_entry.entry_id,
+                SERVICE_ATTR_CONFIG_ENTRY_ID: config_entry.entry_id,
                 SERVICE_ATTR_DEVICE_ID: device_id,
                 SERVICE_ATTR_MOISTURE_CURRENT: evaluation.value,
                 SERVICE_ATTR_MOISTURE_MINIMUM: evaluation.minimum_value,
@@ -177,7 +179,9 @@ async def async_set_plant_thresholds(
 ) -> None:
     """Set thresholds for a plant."""
     entry: PlantMonitorPlusConfigEntry = service.async_get_config_entry(
-        service_call.hass, DOMAIN, service_call.data[ATTR_CONFIG_ENTRY_ID]
+        service_call.hass,
+        DOMAIN,
+        service_call.data[CommonServiceArgument.CONFIG_ENTRY_ID],
     )
 
     new_options = entry.options.copy()
@@ -206,7 +210,9 @@ async def async_set_plant_watered(
 ) -> None:
     """Set the last watered timestamp for a plant."""
     entry: PlantMonitorPlusConfigEntry = service.async_get_config_entry(
-        service_call.hass, DOMAIN, service_call.data[ATTR_CONFIG_ENTRY_ID]
+        service_call.hass,
+        DOMAIN,
+        service_call.data[CommonServiceArgument.CONFIG_ENTRY_ID],
     )
     datetime_str: str | None = service_call.data.get(
         PlantMonitorPlusServiceArgument.DATETIME
