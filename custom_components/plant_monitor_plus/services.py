@@ -1,5 +1,6 @@
 """Service registration for plant_monitor_plus."""
 
+from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
@@ -39,12 +40,6 @@ from .const import (
     SERVICE_ATTR_MOISTURE_REASON,
     SERVICE_ATTR_PLANTS,
     SERVICE_ATTR_UNAVAILABLE,
-    SERVICE_GET_PLANT_SUMMARY,
-    SERVICE_PARAM_DATETIME,
-    SERVICE_PARAM_MOISTURE_MAXIMUM,
-    SERVICE_PARAM_MOISTURE_MINIMUM,
-    SERVICE_SET_PLANT_THRESHOLDS,
-    SERVICE_SET_PLANT_WATERED,
 )
 
 if TYPE_CHECKING:
@@ -52,15 +47,36 @@ if TYPE_CHECKING:
 
     from .runtime import PlantMonitorPlusConfigEntry
 
+
+class PlantMonitorPlusService(StrEnum):
+    """Service names for Plant Monitor Plus."""
+
+    GET_PLANT_SUMMARY = "get_plant_summary"
+    SET_PLANT_THRESHOLDS = "set_plant_thresholds"
+    SET_PLANT_WATERED = "set_plant_watered"
+
+
+class PlantMonitorPlusServiceArgument(StrEnum):
+    """Service argument names for Plant Monitor Plus."""
+
+    DATETIME = "datetime"
+    MOISTURE_MAXIMUM = "moisture_maximum"
+    MOISTURE_MINIMUM = "moisture_minimum"
+
+
 SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        probatio.Optional(SERVICE_PARAM_MOISTURE_MINIMUM): selector.NumberSelector(
+        probatio.Optional(
+            PlantMonitorPlusServiceArgument.MOISTURE_MINIMUM
+        ): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=100, mode=selector.NumberSelectorMode.SLIDER
             )
         ),
-        probatio.Optional(SERVICE_PARAM_MOISTURE_MAXIMUM): selector.NumberSelector(
+        probatio.Optional(
+            PlantMonitorPlusServiceArgument.MOISTURE_MAXIMUM
+        ): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=100, mode=selector.NumberSelectorMode.SLIDER
             )
@@ -71,7 +87,7 @@ SERVICE_SET_PLANT_THRESHOLDS_SCHEMA = probatio.Schema(
 SERVICE_SET_PLANT_WATERED_SCHEMA = probatio.Schema(
     {
         probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
-        probatio.Optional(SERVICE_PARAM_DATETIME): cv.string,
+        probatio.Optional(PlantMonitorPlusServiceArgument.DATETIME): cv.string,
     },
 )
 
@@ -167,12 +183,16 @@ async def async_set_plant_thresholds(
     new_options = entry.options.copy()
 
     if (
-        moisture_min := service_call.data.get(SERVICE_PARAM_MOISTURE_MINIMUM)
+        moisture_min := service_call.data.get(
+            PlantMonitorPlusServiceArgument.MOISTURE_MINIMUM
+        )
     ) is not None:
         new_options[CONF_MOISTURE_MINIMUM] = moisture_min
 
     if (
-        moisture_max := service_call.data.get(SERVICE_PARAM_MOISTURE_MAXIMUM)
+        moisture_max := service_call.data.get(
+            PlantMonitorPlusServiceArgument.MOISTURE_MAXIMUM
+        )
     ) is not None:
         new_options[CONF_MOISTURE_MAXIMUM] = moisture_max
 
@@ -188,7 +208,9 @@ async def async_set_plant_watered(
     entry: PlantMonitorPlusConfigEntry = service.async_get_config_entry(
         service_call.hass, DOMAIN, service_call.data[ATTR_CONFIG_ENTRY_ID]
     )
-    datetime_str: str | None = service_call.data.get(SERVICE_PARAM_DATETIME)
+    datetime_str: str | None = service_call.data.get(
+        PlantMonitorPlusServiceArgument.DATETIME
+    )
 
     # Parse datetime or use current UTC time
     if datetime_str:
@@ -218,26 +240,26 @@ async def async_set_plant_watered(
 @callback
 async def async_setup_services(hass: HomeAssistant) -> None:
     """Register integration services."""
-    if hass.services.has_service(DOMAIN, SERVICE_GET_PLANT_SUMMARY):
+    if hass.services.has_service(DOMAIN, PlantMonitorPlusService.GET_PLANT_SUMMARY):
         return
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_GET_PLANT_SUMMARY,
+        PlantMonitorPlusService.GET_PLANT_SUMMARY,
         partial(get_plant_summary, hass),
         supports_response=SupportsResponse.ONLY,
     )
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_SET_PLANT_THRESHOLDS,
+        PlantMonitorPlusService.SET_PLANT_THRESHOLDS,
         partial(async_set_plant_thresholds, hass),
         schema=SERVICE_SET_PLANT_THRESHOLDS_SCHEMA,
     )
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_SET_PLANT_WATERED,
+        PlantMonitorPlusService.SET_PLANT_WATERED,
         partial(async_set_plant_watered, hass),
         schema=SERVICE_SET_PLANT_WATERED_SCHEMA,
     )
@@ -245,6 +267,6 @@ async def async_setup_services(hass: HomeAssistant) -> None:
 
 async def async_unload_services(hass: HomeAssistant) -> None:
     """Unregister integration services."""
-    hass.services.async_remove(DOMAIN, SERVICE_GET_PLANT_SUMMARY)
-    hass.services.async_remove(DOMAIN, SERVICE_SET_PLANT_THRESHOLDS)
-    hass.services.async_remove(DOMAIN, SERVICE_SET_PLANT_WATERED)
+    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.GET_PLANT_SUMMARY)
+    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.SET_PLANT_THRESHOLDS)
+    hass.services.async_remove(DOMAIN, PlantMonitorPlusService.SET_PLANT_WATERED)

@@ -22,16 +22,6 @@ WATERING_DETECTION_WINDOW_MINUTES = 60
 THRESHOLD_DISABLED_VALUE = 0
 MIN_READINGS_FOR_DETECTION = 2
 
-# Services
-SERVICE_GET_PLANT_SUMMARY = "get_plant_summary"
-SERVICE_SET_PLANT_WATERED = "set_plant_watered"
-SERVICE_SET_PLANT_THRESHOLDS = "set_plant_thresholds"
-
-# Service parameters
-SERVICE_PARAM_DATETIME = "datetime"
-SERVICE_PARAM_MOISTURE_MINIMUM = "moisture_minimum"
-SERVICE_PARAM_MOISTURE_MAXIMUM = "moisture_maximum"
-
 # Service response attributes
 SERVICE_ATTR_DEVICE_ID = "device_id"
 SERVICE_ATTR_MOISTURE_CURRENT = "moisture_current"
